@@ -1,0 +1,2633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoAero Studio 3D — Croquis Real de Parcela de Maíz</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    /* =========================================================
+       FRUTIGER AERO ARCHITECTURAL DESIGN SYSTEM
+       ========================================================= */
+    :root {
+      --aero-glass-border: rgba(255, 255, 255, 0.8);
+      --aero-text-dark: #0c263b;
+      --aero-text-muted: #355873;
+      --aero-shadow: 0 20px 50px rgba(8, 42, 74, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", "Frutiger", "Helvetica Neue", system-ui, -apple-system, sans-serif;
+      color: var(--aero-text-dark);
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 16% 12%, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0) 32%),
+        radial-gradient(circle at 84% 18%, rgba(165, 238, 255, 0.55) 0%, rgba(165, 238, 255, 0) 38%),
+        linear-gradient(180deg, #1b6ec2 0%, #48a9e6 42%, #b5e8f7 74%, #5ca363 100%);
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      position: relative;
+    }
+
+    .bg-horizon {
+      position: fixed;
+      inset: auto 0 0 0;
+      height: 200px;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .bg-horizon::before,
+    .bg-horizon::after {
+      content: "";
+      position: absolute;
+      border-radius: 55% 55% 0 0;
+    }
+    .bg-horizon::before {
+      width: 135%;
+      height: 220px;
+      left: -22%;
+      bottom: -85px;
+      background: linear-gradient(180deg, #6bb068 0%, #3d7d47 65%, #23532d 100%);
+    }
+    .bg-horizon::after {
+      width: 115%;
+      height: 185px;
+      right: -25%;
+      bottom: -95px;
+      background: linear-gradient(180deg, #569b5c 0%, #2f6c3d 80%);
+      opacity: 0.92;
+    }
+
+    .aero-bubbles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.14) 48%, rgba(160, 232, 255, 0.08) 78%, rgba(255, 255, 255, 0.45) 100%);
+      box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.45), 0 6px 18px rgba(0, 80, 150, 0.12);
+      animation: floatBubble 16s ease-in-out infinite;
+    }
+    .bubble.b1 { width: 70px; height: 70px; left: 4%; top: 18%; }
+    .bubble.b2 { width: 38px; height: 38px; left: 14%; top: 72%; animation-delay: -3s; }
+    .bubble.b3 { width: 88px; height: 88px; right: 5%; top: 14%; animation-delay: -6s; }
+    @keyframes floatBubble {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-16px); }
+    }
+
+    /* Main Aero Glass Window */
+    .aero-window {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1320px;
+      border-radius: 20px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.66) 0%, rgba(230, 245, 255, 0.48) 55%, rgba(220, 242, 238, 0.5) 100%);
+      backdrop-filter: blur(20px) saturate(145%);
+      -webkit-backdrop-filter: blur(20px) saturate(145%);
+      border: 1.5px solid var(--aero-glass-border);
+      box-shadow: var(--aero-shadow), inset 0 2px 0 rgba(255, 255, 255, 0.88);
+      overflow: hidden;
+    }
+
+    .aero-titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 18px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.84) 0%, rgba(206, 235, 252, 0.6) 49%, rgba(168, 218, 245, 0.5) 50%, rgba(218, 242, 255, 0.7) 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.8);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .brand-orb {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #9ce0a8 28%, #288f57 70%, #104d2c 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 3px 9px rgba(10, 80, 48, 0.28);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-orb svg { width: 16px; height: 16px; fill: #fff; }
+    .brand-text h1 { font-size: 1rem; font-weight: 700; color: #0b2d48; }
+    .brand-text p { font-size: 0.73rem; color: #2f5875; font-weight: 500; }
+
+    .window-orbs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .win-pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: #164466;
+      background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(218,240,252,0.78) 100%);
+      border: 1px solid rgba(255,255,255,0.95);
+    }
+    .win-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+    }
+    .win-dot.min { background: linear-gradient(180deg, #9ad9f8, #2b88d8); }
+    .win-dot.max { background: linear-gradient(180deg, #a6e6ae, #2e9950); }
+    .win-dot.cls { background: linear-gradient(180deg, #f3a6a6, #cf4646); }
+
+    /* Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 348px 1fr;
+      gap: 16px;
+      padding: 16px;
+    }
+
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .aero-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.76) 0%, rgba(238, 248, 255, 0.58) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 14px;
+      padding: 11px 12px;
+      box-shadow: 0 6px 16px rgba(13, 60, 102, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .card-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #0e3759;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .card-title svg {
+      width: 14px;
+      height: 14px;
+      stroke: #1b6ca8;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .card-sub { font-size: 0.69rem; color: #3b688a; font-weight: 600; }
+
+    .option-grid { display: grid; gap: 6px; }
+    .option-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .option-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .option-grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
+
+    .aero-btn {
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid rgba(135, 192, 232, 0.75);
+      border-radius: 10px;
+      padding: 7px 6px;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #113b5c;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(236, 246, 254, 0.85) 49%, rgba(214, 235, 250, 0.8) 50%, rgba(240, 250, 255, 0.92) 100%);
+      box-shadow: 0 2px 5px rgba(15, 76, 130, 0.1), inset 0 1px 0 rgba(255, 255, 255, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: transform 0.14s ease, box-shadow 0.18s ease;
+    }
+    .aero-btn:hover {
+      transform: translateY(-1px);
+      border-color: #369ce8;
+      box-shadow: 0 4px 10px rgba(14, 110, 190, 0.18), inset 0 1px 0 #fff;
+    }
+    .aero-btn .btn-meta { font-size: 0.64rem; font-weight: 600; color: #416d8f; }
+
+    .aero-btn.active {
+      color: #ffffff;
+      border-color: #106bb5;
+      background: linear-gradient(180deg, #74c7f7 0%, #2b96e6 49%, #0c74c7 50%, #3aaaf2 100%);
+      box-shadow: 0 4px 12px rgba(12, 116, 199, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      text-shadow: 0 1px 2px rgba(0, 44, 88, 0.45);
+    }
+    .aero-btn.active .btn-meta { color: #e6f6ff; }
+
+    .aero-btn.active-cold {
+      color: #fff;
+      border-color: #0e6f8c;
+      background: linear-gradient(180deg, #8ae8f7 0%, #26b7db 49%, #087ca6 50%, #37bce0 100%);
+    }
+    .aero-btn.active-temp {
+      color: #fff;
+      border-color: #19733d;
+      background: linear-gradient(180deg, #8de69c 0%, #36b55d 49%, #1c8c45 50%, #44c46a 100%);
+    }
+    .aero-btn.active-hot {
+      color: #fff;
+      border-color: #b54712;
+      background: linear-gradient(180deg, #fbd160 0%, #ea8a2e 49%, #cf5816 50%, #eb7b38 100%);
+    }
+    .aero-btn.active-cold .btn-meta,
+    .aero-btn.active-temp .btn-meta,
+    .aero-btn.active-hot .btn-meta { color: #f8fafc; }
+
+    .thermo-bar-wrap {
+      margin-top: 8px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(155, 210, 240, 0.8);
+      border-radius: 999px;
+      padding: 3px;
+    }
+    .thermo-fill {
+      height: 7px;
+      border-radius: 999px;
+      width: 58%;
+      background: linear-gradient(90deg, #22c5e0 0%, #34b864 100%);
+      transition: width 0.4s ease, background 0.4s ease;
+    }
+
+    .growth-controls {
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(140, 195, 230, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .growth-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .growth-slider {
+      flex: 1;
+      accent-color: #1684d4;
+      cursor: pointer;
+    }
+    .play-btn {
+      cursor: pointer;
+      border: 1px solid #106bb5;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(180deg, #6dc4f7 0%, #1d8ee0 49%, #0c74c7 50%, #3aaaf2 100%);
+      box-shadow: 0 2px 6px rgba(12, 116, 199, 0.28);
+      white-space: nowrap;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 7px;
+    }
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      color: #143d5e;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(155, 205, 235, 0.8);
+      border-radius: 999px;
+      padding: 3px 8px;
+    }
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+
+    /* =========================================================
+       RIGHT STAGE: INTERACTIVE 3D WEBGL VIEWPORT
+       ========================================================= */
+    .stage-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .hud-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 13px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(230, 246, 255, 0.58) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+    .hud-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .hud-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: #0e3859;
+      background: linear-gradient(180deg, #ffffff 0%, #e1f2fc 100%);
+      border: 1px solid rgba(130, 195, 235, 0.75);
+    }
+
+    .viewport-wrapper {
+      position: relative;
+      height: 530px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 14px 32px rgba(8, 53, 96, 0.22);
+      background: linear-gradient(180deg, #2779c9 0%, #73c3ed 55%, #d4edf7 100%);
+      cursor: grab;
+      touch-action: none;
+    }
+    .viewport-wrapper:active { cursor: grabbing; }
+
+    .viewport-wrapper.is-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9999;
+      border-radius: 0;
+      border: none;
+    }
+
+    #three-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .viewport-toolbar {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 10;
+    }
+    .vp-btn {
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #0b2d48;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(215, 240, 255, 0.72) 100%);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 3px 10px rgba(8, 45, 82, 0.18);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.14s ease;
+    }
+    .vp-btn:hover { transform: translateY(-1px); background: #fff; }
+    .vp-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Interactive 3D Object Inspector Card (Frutiger Aero Glass) */
+    .inspector-card {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      width: 280px;
+      max-width: calc(100% - 28px);
+      z-index: 12;
+      border-radius: 15px;
+      padding: 12px 13px;
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.9) 0%, rgba(226, 246, 255, 0.84) 100%);
+      backdrop-filter: blur(14px) saturate(150%);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 12px 28px rgba(8, 45, 82, 0.25), inset 0 1px 0 #fff;
+      display: none;
+      animation: popCard 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .inspector-card.visible { display: block; }
+    @keyframes popCard {
+      from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .insp-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(130, 190, 230, 0.45);
+    }
+    .insp-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .insp-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+    }
+    .insp-title {
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: #0b2d48;
+      line-height: 1.2;
+    }
+    .insp-sub {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: #2c678d;
+    }
+    .insp-close {
+      cursor: pointer;
+      border: 1px solid rgba(140, 195, 230, 0.7);
+      background: rgba(255, 255, 255, 0.85);
+      color: #0b2d48;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 0.85rem;
+      font-weight: 700;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .insp-close:hover { background: #fff; }
+    .insp-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.73rem;
+      color: #143a59;
+    }
+    .insp-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      line-height: 1.3;
+    }
+    .insp-list li strong {
+      color: #0b2d48;
+      white-space: nowrap;
+    }
+    .insp-list li span {
+      text-align: right;
+      color: #275070;
+      font-weight: 600;
+    }
+    .insp-desc {
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(130, 190, 230, 0.35);
+      font-size: 0.71rem;
+      line-height: 1.38;
+      color: #1e4869;
+    }
+
+    .viewport-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      z-index: 10;
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: #0b2d48;
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      padding: 5px 11px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .info-footer {
+      border-radius: 14px;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(230, 246, 255, 0.58) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.77rem;
+      color: #0e3759;
+    }
+
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+      .viewport-wrapper { height: 420px; }
+    }
+    @media (max-width: 520px) {
+      body { padding: 8px; }
+      .workspace { padding: 10px; }
+      .window-orbs { display: none; }
+      .viewport-wrapper { height: 340px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aero-bubbles" aria-hidden="true">
+    <div class="bubble b1"></div>
+    <div class="bubble b2"></div>
+    <div class="bubble b3"></div>
+  </div>
+  <div class="bg-horizon" aria-hidden="true"></div>
+
+  <main class="aero-window">
+    <header class="aero-titlebar">
+      <div class="brand">
+        <div class="brand-orb" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l1-2.3A4.49 4.49 0 0 0 8 20C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8Z"/></svg>
+        </div>
+        <div class="brand-text">
+          <h1>EcoAero Studio 3D — Croquis de Parcela de Maíz</h1>
+          <p>Trazado exacto del croquis · Surcos en diagonal, entrada, bidones y trampillas A / B / AZUL</p>
+        </div>
+      </div>
+      <div class="window-orbs">
+        <span class="win-pill">Aero Glass 3D</span>
+        <span class="win-dot min"></span>
+        <span class="win-dot max"></span>
+        <span class="win-dot cls"></span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- LEFT CONTROLS -->
+      <aside class="controls-panel">
+        <!-- 1. Tamaño / Densidad de Surcos -->
+        <section class="aero-card">
+          <div class="card-header">
+            <span class="card-title">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+              Tamaño / Escala
+            </span>
+            <span class="card-sub">Croquis</span>
+          </div>
+          <div class="option-grid cols-3" id="size-group">
+            <button type="button" class="aero-btn" data-size="sm"><span>Compacto</span><span class="btn-meta">7 surcos</span></button>
+            <button type="button" class="aero-btn active" data-size="md"><span>Croquis</span><span class="btn-meta">11 surcos</span></button>
+            <button type="button" class="aero-btn" data-size="lg"><span>Extendido</span><span class="btn-meta">14 surcos</span></button>
+          </div>
+        </section>
+
+        <!-- 2. Ubicación -->
+        <section class="aero-card">
+          <div class="card-header">
+            <span class="card-title">
+              <svg viewBox="0 0 24 24"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/></svg>
+              Ubicación
+            </span>
+            <span class="card-sub">Entorno</span>
+          </div>
+          <div class="option-grid cols-4" id="loc-group">
+            <button type="button" class="aero-btn active" data-loc="campo"><span>Campo</span><span class="btn-meta">Parcela real</span></button>
+            <button type="button" class="aero-btn" data-loc="invernadero"><span>Invernadero</span><span class="btn-meta">Domo cristal</span></button>
+            <button type="button" class="aero-btn" data-loc="montana"><span>Montaña</span><span class="btn-meta">Terraza alta</span></button>
+            <button type="button" class="aero-btn" data-loc="arido"><span>Oasis Árido</span><span class="btn-meta">Suelo seco</span></button>
+          </div>
+        </section>
+
+        <!-- 3. Temperatura -->
+        <section class="aero-card">
+          <div class="card-header">
+            <span class="card-title">
+              <svg viewBox="0 0 24 24"><path d="M14 14.76V3.5a2 2 0 0 0-4 0v11.26a4 4 0 1 0 4 0Z"/></svg>
+              Temperatura
+            </span>
+            <span class="card-sub" id="temp-label">21 °C</span>
+          </div>
+          <div class="option-grid cols-3" id="temp-group">
+            <button type="button" class="aero-btn" data-temp="frio"><span>Frío</span><span class="btn-meta">8 °C</span></button>
+            <button type="button" class="aero-btn active-temp" data-temp="templado"><span>Templado</span><span class="btn-meta">21 °C</span></button>
+            <button type="button" class="aero-btn" data-temp="calido"><span>Cálido</span><span class="btn-meta">33 °C</span></button>
+          </div>
+          <div class="thermo-bar-wrap">
+            <div class="thermo-fill" id="thermo-fill"></div>
+          </div>
+        </section>
+
+        <!-- 4. Crecimiento Suave del Maíz -->
+        <section class="aero-card">
+          <div class="card-header">
+            <span class="card-title">
+              <svg viewBox="0 0 24 24"><path d="M12 22v-9"/><path d="M12 13C7 13 4 9.5 4 4c5 0 8 3.5 8 9Z"/><path d="M12 13c5 0 8-3.5 8-9-5 0-8 3.5-8 9Z"/></svg>
+              Crecimiento del Maíz
+            </span>
+            <span class="card-sub" id="growth-pct-label">45% · Vegetativo</span>
+          </div>
+          <div class="option-grid cols-4" id="stage-group">
+            <button type="button" class="aero-btn" data-prep="true" style="grid-column: 1 / -1;"><span>Etapa 0 · Preparación</span><span class="btn-meta">Solo maleza, sin surcos y lonas blancas</span></button>
+            <button type="button" class="aero-btn" data-growth="0.14"><span>Germinación</span><span class="btn-meta">Brote</span></button>
+            <button type="button" class="aero-btn active" data-growth="0.45"><span>Crecimiento</span><span class="btn-meta">Hojas</span></button>
+            <button type="button" class="aero-btn" data-growth="0.74"><span>Floración</span><span class="btn-meta">Espiga</span></button>
+            <button type="button" class="aero-btn" data-growth="1.0"><span>Cosecha</span><span class="btn-meta">Mazorca</span></button>
+          </div>
+          <div class="growth-controls">
+            <div class="growth-row">
+              <button type="button" class="play-btn" id="btn-play-growth">▶ Animar</button>
+              <input type="range" min="0.05" max="1" step="0.005" value="0.45" class="growth-slider" id="growth-slider" aria-label="Progreso de crecimiento del maíz" />
+            </div>
+            <div class="growth-row" style="margin-top:2px;">
+              <button type="button" class="play-btn" id="btn-play-weed" title="Animar transición de maleza a cultivo limpio">▶ Deshierbe</button>
+              <input type="range" min="0" max="1" step="0.01" value="0.75" class="growth-slider" id="weed-slider" aria-label="Nivel de maleza" />
+              <span class="card-sub" id="weed-pct-label" style="min-width:68px;text-align:right;">Maleza 75%</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Trampas y Riego -->
+        <section class="aero-card">
+          <div class="card-header">
+            <span class="card-title">
+              <svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              Riego y Trampas del Croquis
+            </span>
+            <span class="card-sub">Activo</span>
+          </div>
+          <div class="option-grid cols-2">
+            <button type="button" class="aero-btn active" id="btn-riego">
+              <span>Riego en Surcos</span>
+              <span class="btn-meta">Agua en canales</span>
+            </button>
+            <button type="button" class="aero-btn active" id="btn-trampas">
+              <span>Bidones y Trampas</span>
+              <span class="btn-meta">Posición exacta</span>
+            </button>
+            <button type="button" class="aero-btn active" id="btn-insectos" style="grid-column: 1 / -1;">
+              <span>Insectos y Hormigas</span>
+              <span class="btn-meta">Activar / Desactivar en parcela</span>
+            </button>
+          </div>
+          <div class="legend-row">
+            <span class="legend-chip"><span class="swatch" style="background:#f5cc1b;"></span> 2 Bidones</span>
+            <span class="legend-chip"><span class="swatch" style="background:#ef4444;"></span> T. Innovadora</span>
+            <span class="legend-chip"><span class="swatch" style="background:#e2e8f0;"></span> T. Enterrada</span>
+            <span class="legend-chip"><span class="swatch" style="background:#facc15;"></span> 2× A</span>
+            <span class="legend-chip"><span class="swatch" style="background:#f8fafc;"></span> 1× B</span>
+            <span class="legend-chip"><span class="swatch" style="background:#0ea5e9;"></span> 1× AZUL</span>
+          </div>
+        </section>
+      </aside>
+
+      <!-- RIGHT: 3D VIEWPORT -->
+      <section class="stage-panel">
+        <div class="hud-strip">
+          <div class="hud-badges">
+            <span class="hud-badge" id="badge-size">Croquis (11 surcos)</span>
+            <span class="hud-badge" id="badge-loc">Campo Abierto</span>
+            <span class="hud-badge" id="badge-temp">21 °C · Templado</span>
+            <span class="hud-badge" id="badge-stage">Crecimiento (45%)</span>
+          </div>
+          <span class="hud-badge" id="badge-zoom">Zoom: 100%</span>
+        </div>
+
+        <div class="viewport-wrapper" id="viewport-wrapper">
+          <div class="viewport-toolbar">
+            <button type="button" class="vp-btn" id="btn-zoom-in" title="Acercar (Zoom In)">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+              +
+            </button>
+            <button type="button" class="vp-btn" id="btn-zoom-out" title="Alejar (Zoom Out)">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+              −
+            </button>
+            <button type="button" class="vp-btn" id="btn-top-view" title="Vista cenital tipo croquis">
+              <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              Croquis
+            </button>
+            <button type="button" class="vp-btn" id="btn-reset-cam" title="Vista 3D inicial">
+              <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              3D
+            </button>
+            <button type="button" class="vp-btn" id="btn-fullscreen" title="Pantalla completa">
+              <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+              <span id="fs-label">Pantalla completa</span>
+            </button>
+          </div>
+
+          <div class="inspector-card" id="inspector-card" role="dialog" aria-label="Características del elemento">
+            <div class="insp-head">
+              <div class="insp-title-wrap">
+                <span class="insp-swatch" id="insp-swatch"></span>
+                <div>
+                  <div class="insp-title" id="insp-title">Elemento</div>
+                  <div class="insp-sub" id="insp-sub">Categoría</div>
+                </div>
+              </div>
+              <button type="button" class="insp-close" id="insp-close" aria-label="Cerrar ficha">×</button>
+            </div>
+            <ul class="insp-list" id="insp-list"></ul>
+            <p class="insp-desc" id="insp-desc"></p>
+          </div>
+
+          <canvas id="three-canvas"></canvas>
+
+          <div class="viewport-hint">
+            Clic en bidones, trampillas o maíz para ver detalles · Arrastra para girar · Rueda para Zoom
+          </div>
+        </div>
+
+        <div class="info-footer">
+          <span><strong>Croquis actualizado:</strong> Etapa 0 (lonas blancas y maleza sin surcos), entrada movida junto a trampilla A, Trampa Innovadora, Trampa Enterrada con cartón, 2 bidones y trampillas A / B / AZUL.</span>
+          <span>WebGL Three.js · Texturas reales</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const wrapper = document.getElementById('viewport-wrapper');
+      const canvas = document.getElementById('three-canvas');
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x9bd6f2, 0.015);
+
+      const initW = wrapper.clientWidth || 800;
+      const initH = wrapper.clientHeight || 530;
+      const camera = new THREE.PerspectiveCamera(42, initW / initH, 0.1, 180);
+      const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(initW, initH);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      // Lighting
+      const hemiLight = new THREE.HemisphereLight(0xeef9ff, 0x6b5b47, 0.88);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff6e0, 1.15);
+      sunLight.position.set(12, 20, 10);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 1024;
+      sunLight.shadow.mapSize.height = 1024;
+      sunLight.shadow.camera.near = 2;
+      sunLight.shadow.camera.far = 50;
+      sunLight.shadow.camera.left = -12;
+      sunLight.shadow.camera.right = 12;
+      sunLight.shadow.camera.top = 12;
+      sunLight.shadow.camera.bottom = -12;
+      scene.add(sunLight);
+
+      // =========================================================
+      // PROCEDURAL REALISTIC SOIL & STONE TEXTURES
+      // =========================================================
+      function createSoilTexture(wet) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+
+        ctx.fillStyle = wet ? '#4c3b2c' : '#7d6b57';
+        ctx.fillRect(0, 0, 512, 512);
+
+        for (let i = 0; i < 5000; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const r = 0.8 + Math.random() * 2.8;
+          const shade = Math.random();
+          if (shade < 0.35) ctx.fillStyle = wet ? 'rgba(34,23,14,0.45)' : 'rgba(65,52,38,0.4)';
+          else if (shade < 0.7) ctx.fillStyle = wet ? 'rgba(92,74,55,0.35)' : 'rgba(145,128,108,0.35)';
+          else ctx.fillStyle = 'rgba(175,165,148,0.28)';
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (let i = 0; i < 180; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const rx = 2 + Math.random() * 5;
+          const ry = 1.5 + Math.random() * 3.5;
+          ctx.fillStyle = Math.random() > 0.5 ? '#9c978e' : '#6c6860';
+          ctx.beginPath();
+          ctx.ellipse(x, y, rx, ry, Math.random() * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(0.28, 0.28);
+        return tex;
+      }
+
+      const drySoilTex = createSoilTexture(false);
+      const wetSoilTex = createSoilTexture(true);
+
+      const soilMat = new THREE.MeshStandardMaterial({ map: wetSoilTex, roughness: 0.92, metalness: 0.02 });
+      const plinthMat = new THREE.MeshStandardMaterial({ color: 0x4b3b2c, roughness: 0.9 });
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x5c7c85,
+        roughness: 0.14,
+        metalness: 0.35,
+        transparent: true,
+        opacity: 0.82
+      });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c5a3c, roughness: 0.88 });
+      const tapeMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.4, side: THREE.DoubleSide });
+      const greenhouseGlassMat = new THREE.MeshStandardMaterial({
+        color: 0xdff6ff,
+        transparent: true,
+        opacity: 0.22,
+        roughness: 0.1,
+        side: THREE.DoubleSide
+      });
+
+      const parcelGroup = new THREE.Group();
+      scene.add(parcelGroup);
+
+      const state = {
+        size: 'md',          // sm (7 furrows), md (11 furrows - exact croquis), lg (14 furrows)
+        loc: 'campo',
+        temp: 'templado',
+        growth: 0.45,
+        targetGrowth: 0.45,
+        isPlaying: false,
+        weed: 0.75,          // 1.0 = mucha maleza, 0.0 = sin maleza
+        targetWeed: 0.75,
+        isPlayingWeed: false,
+        riego: true,
+        trampas: true,
+        insectos: true,
+        prepMode: false
+      };
+
+      const cornPlants = [];
+      const weedTufts = [];
+      const flyingInsects = [];
+      const groundInsects = [];
+      const trapTargets = [];
+      let waterMeshes = [];
+
+      // =========================================================
+      // CROQUIS GEOMETRY CONSTANTS
+      // Top edge: z = -4.5, x from -5.0 to +5.0
+      // Right edge: x = +5.0, z from -4.5 to +4.5
+      // Left-Elbow: (-5.0, -1.8)
+      // Diagonal: (-5.0, -1.8) -> (+5.0, +4.5)
+      // =========================================================
+      const X_MIN = -5.0;
+      const X_MAX = 5.0;
+      const Z_TOP = -4.5;
+      const Z_BOT_RIGHT = 4.5;
+      const Z_LEFT_ELBOW = -1.8;
+
+      function getDiagonalZ(x) {
+        const t = (x - X_MIN) / (X_MAX - X_MIN);
+        return Z_LEFT_ELBOW + t * (Z_BOT_RIGHT - Z_LEFT_ELBOW);
+      }
+
+      // =========================================================
+      // CORN PLANT (SMOOTHLY SCALABLE BY GROWTH 0..1)
+      // =========================================================
+      function createCornPlant(seedOffset) {
+        const group = new THREE.Group();
+        group.userData.seedOffset = seedOffset;
+
+        const stalkGeo = new THREE.CylinderGeometry(0.028, 0.046, 1, 7);
+        stalkGeo.translate(0, 0.5, 0);
+        const stalkMat = new THREE.MeshStandardMaterial({ color: 0x3b8c32, roughness: 0.72 });
+        const stalk = new THREE.Mesh(stalkGeo, stalkMat);
+        stalk.castShadow = true;
+        group.add(stalk);
+
+        const leaves = [];
+        const leafCount = 7;
+        for (let i = 0; i < leafCount; i++) {
+          const leafGeo = new THREE.PlaneGeometry(0.12, 0.64, 2, 6);
+          const pos = leafGeo.attributes.position;
+          for (let v = 0; v < pos.count; v++) {
+            const y = pos.getY(v);
+            const t = Math.max(0, Math.min(1, (y + 0.32) / 0.64));
+            const x = pos.getX(v) * (1 - t * 0.75);
+            const z = Math.pow(t, 1.8) * 0.24;
+            pos.setX(v, x);
+            pos.setZ(v, z);
+          }
+          leafGeo.computeVertexNormals();
+          leafGeo.translate(0, 0.32, 0);
+
+          const leafMat = new THREE.MeshStandardMaterial({
+            color: i % 2 === 0 ? 0x4ca63c : 0x3d9132,
+            roughness: 0.65,
+            side: THREE.DoubleSide
+          });
+          const leaf = new THREE.Mesh(leafGeo, leafMat);
+          leaf.castShadow = true;
+          leaf.userData.nodeRatio = 0.22 + (i / leafCount) * 0.68;
+          leaf.userData.angle = i * 2.25 + seedOffset;
+          group.add(leaf);
+          leaves.push(leaf);
+        }
+
+        const tasselGroup = new THREE.Group();
+        const tasselMat = new THREE.MeshStandardMaterial({ color: 0xd9b86c, roughness: 0.8 });
+        for (let t = 0; t < 4; t++) {
+          const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.012, 0.22, 5), tasselMat);
+          twig.position.y = 0.1;
+          twig.rotation.z = (t - 1.5) * 0.26;
+          twig.rotation.x = ((t % 2) - 0.5) * 0.22;
+          tasselGroup.add(twig);
+        }
+        group.add(tasselGroup);
+
+        const ears = [];
+        const earMat = new THREE.MeshStandardMaterial({ color: 0x7ab849, roughness: 0.7 });
+        const silkMat = new THREE.MeshStandardMaterial({ color: 0xe6c15c, roughness: 0.8 });
+        for (let e = 0; e < 2; e++) {
+          const earGroup = new THREE.Group();
+          const earBody = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.04, 0.19, 7), earMat);
+          earBody.rotation.z = e === 0 ? -0.45 : 0.45;
+          const silk = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.06, 6), silkMat);
+          silk.position.set(e === 0 ? 0.055 : -0.055, 0.11, 0);
+          silk.rotation.z = e === 0 ? -0.45 : 0.45;
+          earGroup.add(earBody, silk);
+          group.add(earGroup);
+          ears.push(earGroup);
+        }
+
+        group.userData.parts = { stalk, leaves, tasselGroup, ears };
+        group.userData.interactiveType = 'corn';
+        return group;
+      }
+
+      function updateCornPlantGrowth(plant, g, time) {
+        const { stalk, leaves, tasselGroup, ears } = plant.userData.parts;
+        const offset = plant.userData.seedOffset;
+        const localG = Math.max(0.04, Math.min(1, g + (offset - 0.5) * 0.04));
+
+        const height = 0.2 + localG * 1.75;
+        const radius = 0.45 + localG * 0.72;
+        stalk.scale.set(radius, height, radius);
+
+        plant.rotation.z = Math.sin(time * 1.6 + offset * 6) * 0.025 * (0.4 + localG);
+
+        leaves.forEach((leaf) => {
+          const threshold = leaf.userData.nodeRatio * 0.75;
+          const leafProg = Math.max(0, Math.min(1, (localG - threshold) / 0.25));
+          leaf.visible = leafProg > 0.02;
+          if (leaf.visible) {
+            const s = (0.35 + localG * 0.65) * leafProg;
+            leaf.scale.set(s, s, s);
+            leaf.position.y = height * leaf.userData.nodeRatio;
+            leaf.rotation.y = leaf.userData.angle;
+            leaf.rotation.x = 0.75 + leafProg * 0.55;
+          }
+        });
+
+        const tasselProg = Math.max(0, Math.min(1, (localG - 0.60) / 0.18));
+        tasselGroup.visible = tasselProg > 0.02;
+        if (tasselGroup.visible) {
+          tasselGroup.position.y = height;
+          tasselGroup.scale.setScalar(tasselProg * 1.1);
+        }
+
+        const earProg = Math.max(0, Math.min(1, (localG - 0.76) / 0.22));
+        ears.forEach((ear, idx) => {
+          ear.visible = earProg > 0.02;
+          if (ear.visible) {
+            ear.position.y = height * (0.46 + idx * 0.12);
+            ear.position.x = idx === 0 ? 0.045 : -0.045;
+            ear.scale.setScalar(earProg);
+          }
+        });
+      }
+
+      // =========================================================
+      // BIDÓN AMARILLO & TRAMPILLAS (A, B, AZUL)
+      // =========================================================
+      function createBidonTrap() {
+        const g = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.046, 2.0, 8), woodMat);
+        pole.position.y = 1.0;
+        pole.castShadow = true;
+        g.add(pole);
+
+        const yellowMat = new THREE.MeshStandardMaterial({ color: 0xf5cc1b, roughness: 0.36 });
+        const canGroup = new THREE.Group();
+        canGroup.position.set(0.13, 1.56, 0);
+
+        const topPart = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.18), yellowMat);
+        topPart.position.y = 0.13;
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.045, 8), yellowMat);
+        cap.position.set(-0.04, 0.22, 0);
+        const sideLeft = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.2, 0.18), yellowMat);
+        sideLeft.position.set(-0.1, -0.04, 0);
+        const sideRight = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.2, 0.18), yellowMat);
+        sideRight.position.set(0.1, -0.04, 0);
+        const bottomTray = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.036, 0.18), yellowMat);
+        bottomTray.position.y = -0.14;
+
+        const bait = new THREE.Mesh(
+          new THREE.BoxGeometry(0.15, 0.015, 0.12),
+          new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.9 })
+        );
+        bait.position.y = -0.115;
+
+        canGroup.add(topPart, cap, sideLeft, sideRight, bottomTray, bait);
+        canGroup.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+        g.add(canGroup);
+        g.userData.interactiveType = 'bidon';
+        return g;
+      }
+
+      function createStickyTrap(colorHex, labelText) {
+        const g = new THREE.Group();
+        const stake1 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 1.35, 7), woodMat);
+        stake1.position.set(-0.34, 0.67, 0);
+        const stake2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 1.35, 7), woodMat);
+        stake2.position.set(0.34, 0.67, 0);
+
+        // Clean realistic glossy plastic sticky sheet (no printed text)
+        const sheetMat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: 0.24,
+          metalness: 0.05,
+          side: THREE.DoubleSide
+        });
+        const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.5), sheetMat);
+        sheet.position.y = 0.96;
+        sheet.castShadow = true;
+
+        g.add(stake1, stake2, sheet);
+        g.userData.interactiveType = 'trap';
+        g.userData.trapLabel = labelText;
+        g.userData.trapColor = colorHex;
+        return g;
+      }
+
+      function createEntranceSign() {
+        const g = new THREE.Group();
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.04, 1.45, 7), woodMat);
+        post.position.y = 0.72;
+        post.castShadow = true;
+
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 350;
+        const ctx = c.getContext('2d');
+
+        // Kraft cardboard texture
+        ctx.fillStyle = '#c8ae88';
+        ctx.fillRect(0, 0, 512, 350);
+        for (let i = 0; i < 900; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(130, 100, 65, 0.14)' : 'rgba(225, 205, 175, 0.14)';
+          ctx.fillRect(Math.random() * 512, Math.random() * 350, 3, 2);
+        }
+        ctx.strokeStyle = '#9c7f57';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(4, 4, 504, 342);
+
+        // Hand-painted corn illustration on the left
+        ctx.strokeStyle = '#4e8c35';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(96, 312);
+        ctx.quadraticCurveTo(92, 180, 102, 58);
+        ctx.stroke();
+
+        // Green leaves
+        ctx.fillStyle = '#5da340';
+        const leafCoords = [
+          [96, 250, -0.7], [96, 235, 0.7],
+          [98, 175, -0.65], [98, 160, 0.65],
+          [100, 110, -0.55], [100, 95, 0.55]
+        ];
+        leafCoords.forEach(([lx, ly, ang]) => {
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.ellipse(0, -34, 13, 38, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Yellow corn cobs
+        ctx.fillStyle = '#eab308';
+        [[76, 195, -0.35], [118, 135, 0.35]].forEach(([cx, cy, ang]) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 11, 24, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Blue Title "MAIZ"
+        ctx.fillStyle = '#0369a1';
+        ctx.font = 'bold 74px Segoe UI, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('MAIZ', 195, 22);
+
+        // Taxonomy lines in blue
+        ctx.fillStyle = '#0c4a6e';
+        ctx.font = 'bold 28px Segoe UI, sans-serif';
+        const lines = [
+          'Reino: Plantae',
+          'Clase: Liliopsida',
+          'Orden: Poales',
+          'Familia: Poacea',
+          'Genero: Zea',
+          'Especie: Zea mays'
+        ];
+        lines.forEach((line, idx) => {
+          ctx.fillText(line, 192, 114 + idx * 36);
+        });
+
+        const frontTex = new THREE.CanvasTexture(c);
+        const sideMat = new THREE.MeshStandardMaterial({ color: 0xb0946d, roughness: 0.9 });
+        const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.85 });
+
+        const board = new THREE.Mesh(
+          new THREE.BoxGeometry(1.18, 0.82, 0.045),
+          [sideMat, sideMat, sideMat, sideMat, frontMat, frontMat]
+        );
+        board.position.y = 1.28;
+        board.castShadow = true;
+        g.add(post, board);
+        g.userData.interactiveType = 'sign';
+        return g;
+      }
+
+      function createMipSign() {
+        const g = new THREE.Group();
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.04, 1.45, 7), woodMat);
+        post.position.y = 0.72;
+        post.castShadow = true;
+
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 320;
+        const ctx = c.getContext('2d');
+
+        // Clean Frutiger/field wooden-white signboard
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, 512, 320);
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 14;
+        ctx.strokeRect(10, 10, 492, 300);
+
+        // Top green header bar
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(17, 17, 478, 72);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 34px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('PARCELA EXPERIMENTAL', 256, 53);
+
+        // Main bold title: MIP EN MAIZ
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 74px Segoe UI, sans-serif';
+        ctx.fillText('MIP EN MAIZ', 256, 170);
+
+        // Subtitle
+        ctx.fillStyle = '#0369a1';
+        ctx.font = 'bold 26px Segoe UI, sans-serif';
+        ctx.fillText('Manejo Integrado de Plagas', 256, 252);
+
+        const frontTex = new THREE.CanvasTexture(c);
+        const sideMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.8 });
+        const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.6 });
+
+        const board = new THREE.Mesh(
+          new THREE.BoxGeometry(1.16, 0.74, 0.045),
+          [sideMat, sideMat, sideMat, sideMat, frontMat, frontMat]
+        );
+        board.position.y = 1.28;
+        board.castShadow = true;
+        g.add(post, board);
+        g.userData.interactiveType = 'mipSign';
+        return g;
+      }
+
+      function createInnovativeTrap() {
+        const g = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 1.9, 8), woodMat);
+        pole.position.y = 0.95;
+        pole.castShadow = true;
+        g.add(pole);
+
+        const trapGroup = new THREE.Group();
+        trapGroup.position.set(0.14, 1.42, 0);
+
+        // Transparent 2L PET bottle body
+        const petMat = new THREE.MeshStandardMaterial({
+          color: 0xe6f4ff,
+          transparent: true,
+          opacity: 0.36,
+          roughness: 0.12,
+          metalness: 0.08,
+          side: THREE.DoubleSide
+        });
+        const bottleBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.34, 14, 1, true), petMat);
+        const bottleShoulder = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.11, 0.11, 14), petMat);
+        bottleShoulder.position.y = 0.225;
+        const bottleBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.06, 14), petMat);
+        bottleBottom.position.y = -0.19;
+        trapGroup.add(bottleBody, bottleShoulder, bottleBottom);
+
+        // Yellow plastic wrap panels on left and right sides (leaving front/back entry openings)
+        const yellowWrapMat = new THREE.MeshStandardMaterial({
+          color: 0xfacc15,
+          roughness: 0.32,
+          side: THREE.DoubleSide
+        });
+        const wrapLeft = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.116, 0.116, 0.28, 10, 1, true, Math.PI * 0.22, Math.PI * 0.56),
+          yellowWrapMat
+        );
+        const wrapRight = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.116, 0.116, 0.28, 10, 1, true, Math.PI * 1.22, Math.PI * 0.56),
+          yellowWrapMat
+        );
+        trapGroup.add(wrapLeft, wrapRight);
+
+        // Inner clear cup with orange/fruit bait
+        const cup = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.055, 0.04, 0.11, 10, 1, true),
+          petMat
+        );
+        cup.position.y = 0.01;
+        const bait = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.038, 0),
+          new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.7 })
+        );
+        bait.position.y = 0.0;
+        trapGroup.add(cup, bait);
+
+        // Red plastic roof/shield on top
+        const redRoof = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, 0.018, 0.28),
+          new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 })
+        );
+        redRoof.position.y = 0.31;
+        redRoof.rotation.z = 0.06;
+        redRoof.castShadow = true;
+        trapGroup.add(redRoof);
+
+        // Green ribbon tie at neck
+        const tie = new THREE.Mesh(
+          new THREE.TorusGeometry(0.042, 0.012, 6, 12),
+          tapeMat
+        );
+        tie.rotation.x = Math.PI / 2;
+        tie.position.y = 0.28;
+        trapGroup.add(tie);
+
+        g.add(trapGroup);
+        g.userData.interactiveType = 'innovadora';
+        return g;
+      }
+
+      function createBuriedTrap() {
+        const g = new THREE.Group();
+        const whiteBottleMat = new THREE.MeshStandardMaterial({
+          color: 0xf1f5f9,
+          roughness: 0.42
+        });
+
+        // Horizontal white bottle partially recessed in soil
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.46, 14), whiteBottleMat);
+        body.rotation.z = Math.PI / 2;
+        body.castShadow = true;
+        g.add(body);
+
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.12, 0.13, 14), whiteBottleMat);
+        neck.rotation.z = Math.PI / 2;
+        neck.position.x = 0.295;
+        g.add(neck);
+
+        const collar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.048, 0.048, 0.03, 12),
+          new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.4 })
+        );
+        collar.rotation.z = Math.PI / 2;
+        collar.position.x = 0.36;
+        g.add(collar);
+
+        // Cut-out window on top showing dark interior + layered corrugated cardboard
+        const cavity = new THREE.Mesh(
+          new THREE.BoxGeometry(0.30, 0.06, 0.15),
+          new THREE.MeshStandardMaterial({ color: 0x2c1e12, roughness: 0.95 })
+        );
+        cavity.position.set(-0.02, 0.095, 0);
+        g.add(cavity);
+
+        const cardboardMat = new THREE.MeshStandardMaterial({ color: 0xb08456, roughness: 0.9 });
+        const strawMat = new THREE.MeshStandardMaterial({ color: 0xd4a76a, roughness: 0.88 });
+        for (let i = 0; i < 4; i++) {
+          const layer = new THREE.Mesh(
+            new THREE.BoxGeometry(0.055, 0.02, 0.135),
+            i % 2 === 0 ? cardboardMat : strawMat
+          );
+          layer.position.set(-0.12 + i * 0.072, 0.125, 0);
+          layer.rotation.z = (i % 2 === 0 ? 0.08 : -0.06);
+          g.add(layer);
+        }
+
+        g.userData.interactiveType = 'enterrada';
+        return g;
+      }
+
+      function createWhiteTarp(width, depth, seed) {
+        const g = new THREE.Group();
+
+        // White support tubes ("nylons") underneath the plastic tarp for physical control
+        const nylonMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.05 });
+        const tubeCount = 4;
+        for (let t = 0; t < tubeCount; t++) {
+          const tz = -depth * 0.36 + (t / (tubeCount - 1)) * (depth * 0.72);
+          const archCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-width * 0.46, 0.02, tz),
+            new THREE.Vector3(-width * 0.22, 0.24, tz),
+            new THREE.Vector3(0, 0.32, tz),
+            new THREE.Vector3(width * 0.22, 0.24, tz),
+            new THREE.Vector3(width * 0.46, 0.02, tz)
+          ]);
+          const tubeGeo = new THREE.TubeGeometry(archCurve, 20, 0.036, 8, false);
+          const tube = new THREE.Mesh(tubeGeo, nylonMat);
+          tube.castShadow = true;
+          g.add(tube);
+        }
+        // Longitudinal ridge white nylon tube connecting the arches
+        const ridgeTube = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.034, 0.034, depth * 0.86, 10),
+          nylonMat
+        );
+        ridgeTube.rotation.x = Math.PI / 2;
+        ridgeTube.position.set(0, 0.31, 0);
+        g.add(ridgeTube);
+
+        // Single large translucent white plastic sheet draped over the white nylon tubes
+        const geo = new THREE.PlaneGeometry(width, depth, 24, 18);
+        geo.rotateX(-Math.PI / 2);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const vx = pos.getX(i);
+          const vz = pos.getZ(i);
+          const nx = Math.max(-1, Math.min(1, vx / (width * 0.48)));
+          const nz = Math.max(-1, Math.min(1, vz / (depth * 0.48)));
+          const archProfile = Math.max(0, 1 - nx * nx) * 0.31;
+          const endDrop = Math.max(0.2, 1 - Math.pow(Math.abs(nz), 4) * 0.8);
+          const ripple = Math.sin(vx * 3.1 + seed) * 0.018 + Math.cos(vz * 3.4) * 0.015;
+          pos.setY(i, 0.035 + archProfile * endDrop + Math.abs(ripple));
+        }
+        geo.computeVertexNormals();
+
+        const tarpMat = new THREE.MeshStandardMaterial({
+          color: 0xf8fafc,
+          transparent: true,
+          opacity: 0.68,
+          roughness: 0.30,
+          metalness: 0.06,
+          side: THREE.DoubleSide
+        });
+        const tarp = new THREE.Mesh(geo, tarpMat);
+        tarp.receiveShadow = true;
+        tarp.castShadow = true;
+        g.add(tarp);
+
+        // White tape seam strips along the plastic
+        const seamMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.38, side: THREE.DoubleSide });
+        const seam = new THREE.Mesh(new THREE.PlaneGeometry(0.06, depth * 0.9), seamMat);
+        seam.rotation.x = -Math.PI / 2;
+        seam.position.set(0, 0.355, 0);
+        g.add(seam);
+
+        // Soil clods weighing down tarp edges
+        const clodMat = new THREE.MeshStandardMaterial({ color: 0x6b5a48, roughness: 0.95 });
+        const clodPositions = [
+          [-width * 0.47, -depth * 0.42], [-width * 0.2, -depth * 0.47], [width * 0.2, -depth * 0.47], [width * 0.47, -depth * 0.42],
+          [-width * 0.47, depth * 0.42], [-width * 0.2, depth * 0.47], [width * 0.2, depth * 0.47], [width * 0.47, depth * 0.42],
+          [-width * 0.48, 0], [width * 0.48, 0]
+        ];
+        clodPositions.forEach(([cx, cz], idx) => {
+          const clod = new THREE.Mesh(new THREE.DodecahedronGeometry(0.12 + (idx % 2) * 0.035, 0), clodMat);
+          clod.scale.set(1.25, 0.58, 0.95);
+          clod.position.set(cx, 0.055, cz);
+          clod.castShadow = true;
+          g.add(clod);
+        });
+
+        g.userData.interactiveType = 'lona';
+        return g;
+      }
+
+      // =========================================================
+      // WEEDS (MALEZA) & INSECTS (VOLADORES Y TERRESTRES)
+      // =========================================================
+      function createWeedTuft(seed) {
+        const g = new THREE.Group();
+        const bladeCount = 12 + Math.floor(seed * 6);
+        const colors = [0x658a1f, 0x7a9a32, 0x4d7322, 0x8da33e];
+
+        // Bushy base clump for volume and mass
+        const clumpGeo = new THREE.DodecahedronGeometry(0.14 + seed * 0.05, 0);
+        clumpGeo.scale(1.25, 0.65, 1.25);
+        const clump = new THREE.Mesh(
+          clumpGeo,
+          new THREE.MeshStandardMaterial({ color: 0x4d7322, roughness: 0.92 })
+        );
+        clump.position.y = 0.06;
+        clump.castShadow = true;
+        g.add(clump);
+
+        for (let i = 0; i < bladeCount; i++) {
+          const h = 0.44 + ((seed * 17 + i * 0.27) % 0.40);
+          const rBase = 0.075 + (i % 2) * 0.02;
+          const bladeGeo = new THREE.ConeGeometry(rBase, h, 5);
+          bladeGeo.translate(0, h / 2, 0);
+          const mat = new THREE.MeshStandardMaterial({
+            color: colors[(i + Math.floor(seed * 10)) % colors.length],
+            roughness: 0.85
+          });
+          const blade = new THREE.Mesh(bladeGeo, mat);
+          const ang = (i / bladeCount) * Math.PI * 2 + seed * 3;
+          blade.position.set(Math.cos(ang) * 0.06, 0.02, Math.sin(ang) * 0.06);
+          blade.rotation.y = ang;
+          blade.rotation.z = 0.28 + ((i % 4) * 0.18);
+          blade.castShadow = true;
+          g.add(blade);
+        }
+        return g;
+      }
+
+      function createFlyingInsect(species, targetInfo) {
+        const g = new THREE.Group();
+        const wingMat = new THREE.MeshBasicMaterial({
+          color: species === 'trip' ? 0xfef3c7 : 0xffffff,
+          transparent: true,
+          opacity: 0.75,
+          side: THREE.DoubleSide
+        });
+
+        let wingL, wingR;
+
+        if (species === 'trip') {
+          // Trips: cuerpo alargado y delgado ámbar/oscuro con alas estrechas
+          const tripMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4 });
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.005, 0.065, 6), tripMat);
+          body.rotation.x = Math.PI / 2;
+          g.add(body);
+
+          const wingGeo = new THREE.PlaneGeometry(0.045, 0.012);
+          wingL = new THREE.Mesh(wingGeo, wingMat);
+          wingL.position.set(-0.022, 0.008, 0);
+          wingR = new THREE.Mesh(wingGeo, wingMat);
+          wingR.position.set(0.022, 0.008, 0);
+          g.add(wingL, wingR);
+        } else if (species === 'escarabajo_volador') {
+          // Escarabajo volador: caparazón brillante verde-bronce con élitros abiertos
+          const shellMat = new THREE.MeshStandardMaterial({ color: 0x1e4620, roughness: 0.2, metalness: 0.65 });
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.032, 7, 6), shellMat);
+          body.scale.set(0.95, 0.72, 1.3);
+          g.add(body);
+
+          const wingGeo = new THREE.PlaneGeometry(0.068, 0.03);
+          wingL = new THREE.Mesh(wingGeo, wingMat);
+          wingL.position.set(-0.036, 0.018, 0);
+          wingR = new THREE.Mesh(wingGeo, wingMat);
+          wingR.position.set(0.036, 0.018, 0);
+          g.add(wingL, wingR);
+        } else {
+          // Mosca / Pulgón alado
+          const flyMat = new THREE.MeshStandardMaterial({
+            color: species === 'pulgon' ? 0x84cc16 : 0x334155,
+            roughness: 0.35
+          });
+          const body = new THREE.Mesh(new THREE.SphereGeometry(0.024, 6, 5), flyMat);
+          body.scale.set(0.8, 0.8, 1.45);
+          g.add(body);
+
+          const wingGeo = new THREE.PlaneGeometry(0.052, 0.022);
+          wingL = new THREE.Mesh(wingGeo, wingMat);
+          wingL.position.set(-0.026, 0.012, 0);
+          wingR = new THREE.Mesh(wingGeo, wingMat);
+          wingR.position.set(0.026, 0.012, 0);
+          g.add(wingL, wingR);
+        }
+
+        g.userData = {
+          wingL,
+          wingR,
+          species,
+          phase: Math.random() * Math.PI * 2,
+          speed: species === 'trip' ? 0.95 + Math.random() * 0.6 : 0.7 + Math.random() * 0.6,
+          basePos: new THREE.Vector3(),
+          targetInfo: targetInfo || null,
+          stuck: false,
+          stuckTimer: 0
+        };
+        return g;
+      }
+
+      function createAnt(seed) {
+        const g = new THREE.Group();
+        const antColor = seed > 0.45 ? 0x5c240e : 0x1c1917;
+        const antMat = new THREE.MeshStandardMaterial({ color: antColor, roughness: 0.45, metalness: 0.1 });
+
+        // Abdomen (gaster)
+        const gaster = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), antMat);
+        gaster.scale.set(0.9, 0.85, 1.35);
+        gaster.position.set(0, 0.022, -0.034);
+        g.add(gaster);
+
+        // Tórax
+        const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), antMat);
+        thorax.scale.set(0.75, 0.75, 1.3);
+        thorax.position.set(0, 0.02, 0);
+        g.add(thorax);
+
+        // Cabeza
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 5), antMat);
+        head.position.set(0, 0.022, 0.028);
+        g.add(head);
+
+        // 6 patitas finas
+        const legGeo = new THREE.CylinderGeometry(0.0022, 0.0022, 0.026, 4);
+        for (let side = -1; side <= 1; side += 2) {
+          for (let l = -1; l <= 1; l++) {
+            const leg = new THREE.Mesh(legGeo, antMat);
+            leg.position.set(side * 0.016, 0.01, l * 0.014);
+            leg.rotation.z = side * 0.75;
+            g.add(leg);
+          }
+        }
+
+        g.userData = {
+          kind: 'ant',
+          seed,
+          originX: 0,
+          originZ: 0,
+          speed: 0.45 + seed * 0.35
+        };
+        return g;
+      }
+
+      function createGroundBeetle(seed) {
+        const g = new THREE.Group();
+        const beetleColor = seed > 0.5 ? 0x14532d : 0x292524;
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: beetleColor,
+          roughness: 0.22,
+          metalness: 0.65
+        });
+
+        // Caparazón ovalado (élitros)
+        const elytra = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), bodyMat);
+        elytra.scale.set(0.92, 0.58, 1.38);
+        elytra.position.set(0, 0.024, -0.008);
+        g.add(elytra);
+
+        // Cabeza
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), bodyMat);
+        head.position.set(0, 0.022, 0.044);
+        g.add(head);
+
+        // 6 patas de escarabajo
+        const legGeo = new THREE.CylinderGeometry(0.003, 0.003, 0.03, 4);
+        for (let side = -1; side <= 1; side += 2) {
+          for (let l = -1; l <= 1; l++) {
+            const leg = new THREE.Mesh(legGeo, bodyMat);
+            leg.position.set(side * 0.028, 0.012, l * 0.02);
+            leg.rotation.z = side * 0.85;
+            g.add(leg);
+          }
+        }
+
+        g.userData = {
+          kind: 'beetle',
+          seed,
+          originX: 0,
+          originZ: 0,
+          speed: 0.22 + seed * 0.18
+        };
+        return g;
+      }
+
+      // =========================================================
+      // BUILD EXACT CROQUIS PARCEL
+      // =========================================================
+      function rebuildParcel() {
+        while (parcelGroup.children.length) {
+          parcelGroup.remove(parcelGroup.children[0]);
+        }
+        cornPlants.length = 0;
+        weedTufts.length = 0;
+        flyingInsects.length = 0;
+        groundInsects.length = 0;
+        trapTargets.length = 0;
+        waterMeshes = [];
+
+        // 1. Extrude Exact Croquis Polygon Base & Plinth
+        // Shape coordinates: (x, -z) because rotateX(-PI/2) maps shape Y -> -Z
+        const shape = new THREE.Shape();
+        shape.moveTo(X_MIN - 0.35, -(Z_TOP - 0.35));
+        shape.lineTo(X_MAX + 0.35, -(Z_TOP - 0.35));
+        shape.lineTo(X_MAX + 0.35, -(Z_BOT_RIGHT + 0.45));
+        shape.lineTo(X_MIN - 0.35, -(Z_LEFT_ELBOW + 0.25));
+        shape.closePath();
+
+        const slabGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.32, bevelEnabled: false });
+        slabGeo.rotateX(-Math.PI / 2);
+        const slabMesh = new THREE.Mesh(slabGeo, soilMat);
+        slabMesh.position.y = -0.32;
+        slabMesh.receiveShadow = true;
+        parcelGroup.add(slabMesh);
+
+        const plinthGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.24, bevelEnabled: false });
+        plinthGeo.rotateX(-Math.PI / 2);
+        const plinthMesh = new THREE.Mesh(plinthGeo, plinthMat);
+        plinthMesh.position.y = -0.56;
+        plinthMesh.scale.set(1.02, 1, 1.02);
+        parcelGroup.add(plinthMesh);
+
+        // 2. Etapa 0 (Preparación: solo maleza, sin surcos ni trampas, con lonas blancas) vs Cultivo con surcos y trampas
+        if (state.prepMode) {
+          // Una sola lona blanca de control físico con tubos blancos (nylons) por debajo
+          const singleTarp = createWhiteTarp(5.4, 3.6, 0.9);
+          singleTarp.position.set(0.7, 0, -1.65);
+          singleTarp.rotation.y = 0.04;
+          parcelGroup.add(singleTarp);
+
+          // Maleza silvestre abundante y frondosa alrededor de la lona (sin surcos)
+          for (let wx = -4.6; wx <= 4.6; wx += 0.68) {
+            const zMax = getDiagonalZ(wx) - 0.35;
+            for (let wz = Z_TOP + 0.35; wz <= zMax; wz += 0.72) {
+              const inSingleTarp = wx > -2.1 && wx < 3.5 && wz > -3.55 && wz < 0.25;
+              if (!inSingleTarp) {
+                const wSeed = Math.abs(Math.sin(wx * 3.1 + wz * 2.3));
+                const weed = createWeedTuft(wSeed);
+                weed.position.set(wx + (wSeed - 0.5) * 0.25, 0.01, wz + ((wSeed * 7) % 1 - 0.5) * 0.25);
+                parcelGroup.add(weed);
+                weedTufts.push(weed);
+              }
+            }
+          }
+        } else {
+          // Vertical Furrows (Surcos) Clipped to Diagonal Boundary
+          const ridgeCount = state.size === 'sm' ? 7 : state.size === 'md' ? 11 : 14;
+          const marginX = 0.55;
+          const usableW = (X_MAX - marginX) - (X_MIN + marginX);
+          const spacingX = usableW / (ridgeCount - 1);
+
+          for (let r = 0; r < ridgeCount; r++) {
+            const rx = (X_MIN + marginX) + r * spacingX;
+            const zStart = Z_TOP + 0.4;
+            const zEnd = getDiagonalZ(rx) - 0.32;
+            const ridgeLen = zEnd - zStart;
+
+            if (ridgeLen > 0.6) {
+              const ridgeGeo = new THREE.CylinderGeometry(0.18, 0.34, ridgeLen, 4, 1);
+              ridgeGeo.rotateY(Math.PI / 4);
+              ridgeGeo.rotateX(Math.PI / 2);
+              const ridge = new THREE.Mesh(ridgeGeo, soilMat);
+              ridge.scale.set(1.0, 0.46, 1);
+              ridge.position.set(rx, 0.07, (zStart + zEnd) / 2);
+              ridge.castShadow = true;
+              ridge.receiveShadow = true;
+              parcelGroup.add(ridge);
+
+              // Corn plants along each ridge (~0.62 spacing)
+              const plantStep = 0.62;
+              const count = Math.max(2, Math.floor((ridgeLen - 0.3) / plantStep) + 1);
+              for (let p = 0; p < count; p++) {
+                const pz = zStart + 0.2 + p * plantStep;
+                if (pz <= zEnd - 0.15) {
+                  const plant = createCornPlant((r * 0.27 + p * 0.19) % 1);
+                  plant.position.set(rx + Math.sin(r + p) * 0.03, 0.16, pz);
+                  parcelGroup.add(plant);
+                  cornPlants.push(plant);
+
+                  // Weed tufts around ridge & furrow edge
+                  const wSeed = ((r * 13 + p * 7) % 10) / 10;
+                  const weed1 = createWeedTuft(wSeed);
+                  weed1.position.set(rx + (wSeed - 0.5) * 0.36, 0.09, pz + 0.22);
+                  parcelGroup.add(weed1);
+                  weedTufts.push(weed1);
+
+                  if ((r + p) % 2 === 0) {
+                    const weed2 = createWeedTuft((wSeed + 0.4) % 1);
+                    weed2.position.set(rx - 0.26 + wSeed * 0.12, 0.04, pz - 0.18);
+                    parcelGroup.add(weed2);
+                    weedTufts.push(weed2);
+                  }
+                }
+              }
+            }
+
+            // Irrigation Channel between ridges
+            if (r < ridgeCount - 1) {
+              const wx = rx + spacingX / 2;
+              const wzEnd = getDiagonalZ(wx) - 0.36;
+              const wLen = wzEnd - zStart;
+              if (wLen > 0.4) {
+                const waterGeo = new THREE.PlaneGeometry(spacingX * 0.42, wLen);
+                waterGeo.rotateX(-Math.PI / 2);
+                const water = new THREE.Mesh(waterGeo, waterMat);
+                water.position.set(wx, 0.025, (zStart + wzEnd) / 2);
+                water.visible = state.riego;
+                parcelGroup.add(water);
+                waterMeshes.push(water);
+              }
+            }
+          }
+
+          // 3. Perimeter Fence Posts + Green Tape + Moved ENTRADA Opening (closer to right-side A)
+          function addFenceSegment(x1, z1, x2, z2, postsCount) {
+            const dx = x2 - x1;
+            const dz = z2 - z1;
+            const len = Math.hypot(dx, dz);
+            const ang = Math.atan2(dz, dx);
+
+            for (let i = 0; i <= postsCount; i++) {
+              const t = i / postsCount;
+              const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.046, 1.05, 7), woodMat);
+              post.position.set(x1 + dx * t, 0.52, z1 + dz * t);
+              post.castShadow = true;
+              parcelGroup.add(post);
+            }
+
+            const tape = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.055), tapeMat);
+            tape.position.set((x1 + x2) / 2, 0.82, (z1 + z2) / 2);
+            tape.rotation.y = -ang;
+            parcelGroup.add(tape);
+          }
+
+          // Top edge split for ENTRADA gap moved right (x = 2.1 to x = 3.5)
+          addFenceSegment(X_MIN, Z_TOP, 2.1, Z_TOP, 4);
+          addFenceSegment(3.5, Z_TOP, X_MAX, Z_TOP, 1);
+          // Right edge
+          addFenceSegment(X_MAX, Z_TOP, X_MAX, Z_BOT_RIGHT, 4);
+          // Left short vertical edge
+          addFenceSegment(X_MIN, Z_TOP, X_MIN, Z_LEFT_ELBOW, 2);
+          // Diagonal edge
+          addFenceSegment(X_MIN, Z_LEFT_ELBOW, X_MAX, Z_BOT_RIGHT, 5);
+
+          // Entrance Sign at the moved ENTRADA (x = 2.8)
+          const entranceSign = createEntranceSign();
+          entranceSign.position.set(2.8, 0, Z_TOP - 0.25);
+          parcelGroup.add(entranceSign);
+
+          // MIP EN MAIZ Sign at the top-right corner (green circle in croquis, next to trap A)
+          const mipSign = createMipSign();
+          mipSign.position.set(X_MAX + 0.22, 0, Z_TOP - 0.22);
+          mipSign.rotation.y = -0.35;
+          parcelGroup.add(mipSign);
+
+          // 4. EXACT CROQUIS TRAPS:
+          if (state.trampas) {
+            const diagAngle = Math.atan2(Z_BOT_RIGHT - Z_LEFT_ELBOW, X_MAX - X_MIN);
+
+            // Bidón Amarillo #1 (top-left circle)
+            const bidonTop = createBidonTrap();
+            bidonTop.position.set(-3.3, 0, Z_TOP + 0.05);
+            bidonTop.userData.locationNote = 'Borde superior izquierdo (Amarillo)';
+            parcelGroup.add(bidonTop);
+
+            // Trampa Innovadora (transparent bottle + yellow sides + red roof) right next to Bidón #1
+            const trapInnov = createInnovativeTrap();
+            trapInnov.position.set(-2.35, 0, Z_TOP + 0.08);
+            trapInnov.userData.locationNote = 'Borde superior (junto a bidón amarillo)';
+            parcelGroup.add(trapInnov);
+
+            // Trampilla B (Blanca) next to Trampa Innovadora on top edge
+            const trapB = createStickyTrap('#f8fafc', 'B');
+            trapB.position.set(-1.1, 0, Z_TOP + 0.12);
+            trapB.userData.locationNote = 'Borde superior';
+            parcelGroup.add(trapB);
+
+            // Trampilla A (Amarilla) on upper-right vertical edge (next to moved Entrada)
+            const trapARight = createStickyTrap('#facc15', 'A');
+            trapARight.position.set(X_MAX - 0.12, 0, -2.5);
+            trapARight.rotation.y = Math.PI / 2;
+            trapARight.userData.locationNote = 'Borde derecho superior (junto a Entrada)';
+            parcelGroup.add(trapARight);
+
+            // Trampa Enterrada (white bottle with cardboard on soil in interior)
+            const trapBuried = createBuriedTrap();
+            trapBuried.position.set(-0.6, 0.05, -1.4);
+            trapBuried.rotation.y = 0.25;
+            trapBuried.userData.locationNote = 'Interior del cultivo (en el suelo)';
+            parcelGroup.add(trapBuried);
+
+            // Bidón Amarillo #2 (upper-left of diagonal)
+            const tB2 = 0.13;
+            const bidonDiag = createBidonTrap();
+            bidonDiag.position.set(
+              X_MIN + tB2 * (X_MAX - X_MIN),
+              0,
+              Z_LEFT_ELBOW + tB2 * (Z_BOT_RIGHT - Z_LEFT_ELBOW)
+            );
+            bidonDiag.rotation.y = -diagAngle;
+            bidonDiag.userData.locationNote = 'Borde diagonal superior';
+            parcelGroup.add(bidonDiag);
+
+            // Trampilla A (Amarilla) along diagonal below Bidón #2
+            const tA2 = 0.28;
+            const trapADiag = createStickyTrap('#facc15', 'A');
+            trapADiag.position.set(
+              X_MIN + tA2 * (X_MAX - X_MIN),
+              0,
+              Z_LEFT_ELBOW + tA2 * (Z_BOT_RIGHT - Z_LEFT_ELBOW)
+            );
+            trapADiag.rotation.y = -diagAngle;
+            trapADiag.userData.locationNote = 'Borde diagonal medio-alto';
+            parcelGroup.add(trapADiag);
+
+            // Trampilla AZUL along lower-right diagonal
+            const tAzul = 0.65;
+            const trapAzul = createStickyTrap('#0ea5e9', 'AZUL');
+            trapAzul.position.set(
+              X_MIN + tAzul * (X_MAX - X_MIN),
+              0,
+              Z_LEFT_ELBOW + tAzul * (Z_BOT_RIGHT - Z_LEFT_ELBOW)
+            );
+            trapAzul.rotation.y = -diagAngle;
+            trapAzul.userData.locationNote = 'Borde diagonal inferior';
+            parcelGroup.add(trapAzul);
+
+            // Register trap target coordinates for insects entering/sticking
+            trapTargets.push(
+              { type: 'bidon', pos: new THREE.Vector3(bidonTop.position.x + 0.13, 1.54, bidonTop.position.z) },
+              { type: 'innovadora', pos: new THREE.Vector3(trapInnov.position.x + 0.14, 1.42, trapInnov.position.z) },
+              { type: 'bidon', pos: new THREE.Vector3(bidonDiag.position.x + 0.1, 1.54, bidonDiag.position.z + 0.05) },
+              { type: 'sticky', pos: new THREE.Vector3(trapB.position.x, 0.96, trapB.position.z) },
+              { type: 'sticky', pos: new THREE.Vector3(trapARight.position.x, 0.96, trapARight.position.z) },
+              { type: 'sticky', pos: new THREE.Vector3(trapADiag.position.x, 0.96, trapADiag.position.z) },
+              { type: 'sticky', pos: new THREE.Vector3(trapAzul.position.x, 0.96, trapAzul.position.z) }
+            );
+
+            // Pre-stuck insects visible on sticky traps & inside bidones
+            const stuckSpecs = [
+              { pos: trapB.position, count: 4, y: 0.96 },
+              { pos: trapARight.position, count: 5, y: 0.96 },
+              { pos: trapADiag.position, count: 5, y: 0.96 },
+              { pos: trapAzul.position, count: 6, y: 0.96 },
+              { pos: bidonTop.position, count: 3, y: 1.44 },
+              { pos: trapInnov.position, count: 3, y: 1.38 },
+              { pos: bidonDiag.position, count: 3, y: 1.44 }
+            ];
+            stuckSpecs.forEach((sp) => {
+              for (let k = 0; k < sp.count; k++) {
+                const dot = new THREE.Mesh(
+                  new THREE.SphereGeometry(0.018, 5, 4),
+                  new THREE.MeshBasicMaterial({ color: 0x1e293b })
+                );
+                dot.position.set(
+                  sp.pos.x + (Math.random() - 0.5) * 0.22,
+                  sp.y + (Math.random() - 0.5) * 0.16,
+                  sp.pos.z + (Math.random() - 0.5) * 0.06
+                );
+                parcelGroup.add(dot);
+              }
+            });
+          }
+        }
+
+        // Spawn Flying Insects (Trips, Escarabajos voladores, Pulgones y Moscas)
+        const speciesList = ['trip', 'escarabajo_volador', 'pulgon', 'mosca'];
+        for (let f = 0; f < 22; f++) {
+          const sp = speciesList[f % speciesList.length];
+          const isTrappedBound = !state.prepMode && state.trampas && trapTargets.length > 0 && f < 11;
+          let tInfo = null;
+          if (isTrappedBound) {
+            if (sp === 'trip') {
+              // Trips atraídos especialmente por la trampilla AZUL
+              tInfo = trapTargets[trapTargets.length - 1];
+            } else {
+              tInfo = trapTargets[f % trapTargets.length];
+            }
+          }
+          const insect = createFlyingInsect(sp, tInfo);
+          const rx = (Math.random() - 0.5) * 8.2;
+          const rz = Z_TOP + 0.6 + Math.random() * Math.max(1.2, getDiagonalZ(rx) - Z_TOP - 0.8);
+          insect.userData.basePos.set(rx, 0.65 + Math.random() * 1.1, rz);
+          insect.position.copy(insect.userData.basePos);
+          insect.visible = state.insectos;
+          parcelGroup.add(insect);
+          flyingInsects.push(insect);
+        }
+
+        // Spawn Terrestrial Insects: Hormigas en el suelo + Escarabajos terrestres
+        for (let g = 0; g < 24; g++) {
+          const seed = (g + 0.5) / 24;
+          const isAnt = g < 16; // 16 hormigas en hileras y suelo + 8 escarabajos terrestres
+          const bug = isAnt ? createAnt(seed) : createGroundBeetle(seed);
+          const rx = -4.2 + seed * 8.4;
+          const zMax = getDiagonalZ(rx) - 0.5;
+          const rz = Z_TOP + 0.6 + ((g * 0.37) % 1) * Math.max(1.0, zMax - Z_TOP - 0.6);
+          bug.position.set(rx, state.prepMode ? 0.03 : 0.08, rz);
+          bug.userData.originX = rx;
+          bug.userData.originZ = rz;
+          bug.visible = state.insectos;
+          parcelGroup.add(bug);
+          groundInsects.push(bug);
+        }
+
+        // 5. Greenhouse Dome if selected
+        if (state.loc === 'invernadero') {
+          const archGeo = new THREE.CylinderGeometry(5.6, 5.6, 10.4, 18, 1, true, 0, Math.PI);
+          archGeo.rotateZ(Math.PI / 2);
+          archGeo.rotateY(Math.PI / 2);
+          const arch = new THREE.Mesh(archGeo, greenhouseGlassMat);
+          arch.position.set(0, 0.1, 0);
+          parcelGroup.add(arch);
+        }
+      }
+
+      // =========================================================
+      // ENVIRONMENT / LOCATION & TEMPERATURE
+      // =========================================================
+      function updateEnvironment() {
+        if (state.loc === 'campo') {
+          wrapper.style.background = 'linear-gradient(180deg, #2779c9 0%, #73c3ed 55%, #d4edf7 100%)';
+          scene.fog.color.setHex(0x9bd6f2);
+        } else if (state.loc === 'invernadero') {
+          wrapper.style.background = 'linear-gradient(180deg, #5eb2d4 0%, #b5e4ef 55%, #e6f4f1 100%)';
+          scene.fog.color.setHex(0xcbe8f0);
+        } else if (state.loc === 'montana') {
+          wrapper.style.background = 'linear-gradient(180deg, #1d4f85 0%, #5e94c2 52%, #c9dfed 100%)';
+          scene.fog.color.setHex(0xa8c6db);
+        } else if (state.loc === 'arido') {
+          wrapper.style.background = 'linear-gradient(180deg, #2d7db5 0%, #8bc0db 50%, #efdcb9 100%)';
+          scene.fog.color.setHex(0xe0cfb0);
+        }
+
+        if (state.temp === 'frio') {
+          sunLight.color.setHex(0xd8f0ff);
+          sunLight.intensity = 0.85;
+          document.getElementById('thermo-fill').style.width = '24%';
+          document.getElementById('thermo-fill').style.background = 'linear-gradient(90deg, #60a5fa, #22c5e0)';
+        } else if (state.temp === 'templado') {
+          sunLight.color.setHex(0xfff6e0);
+          sunLight.intensity = 1.15;
+          document.getElementById('thermo-fill').style.width = '58%';
+          document.getElementById('thermo-fill').style.background = 'linear-gradient(90deg, #22c5e0, #34b864)';
+        } else {
+          sunLight.color.setHex(0xffd28a);
+          sunLight.intensity = 1.45;
+          document.getElementById('thermo-fill').style.width = '92%';
+          document.getElementById('thermo-fill').style.background = 'linear-gradient(90deg, #f5b932, #dc3826)';
+        }
+
+        soilMat.map = state.riego ? wetSoilTex : drySoilTex;
+        soilMat.needsUpdate = true;
+      }
+
+      // =========================================================
+      // CURSOR DRAG ORBIT & ZOOM CONTROLS
+      // =========================================================
+      let theta = 0.48;
+      let phi = 0.84;
+      let radius = 14.2;
+      let targetTheta = theta;
+      let targetPhi = phi;
+      let targetRadius = radius;
+      let isDragging = false;
+      let prevX = 0;
+      let prevY = 0;
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      const inspectorCard = document.getElementById('inspector-card');
+      const inspSwatch = document.getElementById('insp-swatch');
+      const inspTitle = document.getElementById('insp-title');
+      const inspSub = document.getElementById('insp-sub');
+      const inspList = document.getElementById('insp-list');
+      const inspDesc = document.getElementById('insp-desc');
+      document.getElementById('insp-close').addEventListener('click', () => {
+        inspectorCard.classList.remove('visible');
+        selectionRing.visible = false;
+      });
+
+      // Glowing Selection Ring on ground
+      const selectionRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.32, 0.44, 28),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      selectionRing.rotation.x = -Math.PI / 2;
+      selectionRing.visible = false;
+      scene.add(selectionRing);
+
+      function findInteractiveRoot(obj) {
+        let cur = obj;
+        while (cur && cur !== parcelGroup) {
+          if (cur.userData && cur.userData.interactiveType) return cur;
+          cur = cur.parent;
+        }
+        return null;
+      }
+
+      function showInspectorFor(root) {
+        const type = root.userData.interactiveType;
+        let swatch = '#3b8c32';
+        let title = '';
+        let sub = '';
+        let rows = [];
+        let desc = '';
+
+        if (type === 'bidon') {
+          swatch = '#f5cc1b';
+          title = 'Bidón Amarillo (Trampa)';
+          sub = 'Trampa de caída con atrayente';
+          rows = [
+            ['Ubicación', root.userData.locationNote || 'Perímetro'],
+            ['Capacidad', '4 – 5 L (ventana lateral)'],
+            ['Atrayente', 'Cebo en base interior'],
+            ['Plagas objetivo', 'Moscas y lepidópteros']
+          ];
+          desc = 'Recipiente amarillo suspendido en poste de madera con abertura lateral para el ingreso de insectos atraídos por el color y el cebo.';
+        } else if (type === 'trap') {
+          const lbl = root.userData.trapLabel;
+          swatch = root.userData.trapColor;
+          if (lbl === 'A') {
+            title = 'Trampilla Pegante A (Amarilla)';
+            sub = 'Monitoreo cromático adhesivo';
+            rows = [
+              ['Código', 'A · Amarilla'],
+              ['Ubicación', root.userData.locationNote || 'Perímetro'],
+              ['Plagas objetivo', 'Pulgones, mosca blanca'],
+              ['Soporte', 'Estacas de madera']
+            ];
+            desc = 'Lámina plástica amarilla recubierta con adhesivo entomológico de doble cara para capturar insectos chupadores en los bordes del maíz.';
+          } else if (lbl === 'B') {
+            title = 'Trampilla Pegante B (Blanca)';
+            sub = 'Monitoreo cromático adhesivo';
+            rows = [
+              ['Código', 'B · Blanca'],
+              ['Ubicación', root.userData.locationNote || 'Borde superior'],
+              ['Plagas objetivo', 'Escarabajos y dípteros'],
+              ['Soporte', 'Estacas de madera']
+            ];
+            desc = 'Trampa adhesiva blanca ubicada junto al camino superior y la entrada para detectar insectos que ingresan desde el exterior.';
+          } else {
+            title = 'Trampilla Pegante AZUL';
+            sub = 'Monitoreo especializado';
+            rows = [
+              ['Código', 'AZUL · Azul'],
+              ['Ubicación', root.userData.locationNote || 'Diagonal inferior'],
+              ['Plagas objetivo', 'Trips (Frankliniella spp.)'],
+              ['Soporte', 'Estacas de madera']
+            ];
+            desc = 'Lámina azul brillante con pegamento entomológico diseñada específicamente para atraer y cuantificar poblaciones de trips en el cultivo.';
+          }
+        } else if (type === 'mipSign') {
+          swatch = '#16a34a';
+          title = 'Cartel — MIP EN MAIZ';
+          sub = 'Esquina superior derecha (junto a Trampilla A)';
+          rows = [
+            ['Título', 'MIP EN MAIZ'],
+            ['Significado', 'Manejo Integrado de Plagas'],
+            ['Ubicación', 'Esquina derecha (círculo verde)'],
+            ['Componentes', 'Trampas cromáticas, bidones y cebo']
+          ];
+          desc = 'Cartel identificador de la parcela experimental de Manejo Integrado de Plagas (MIP) en el cultivo de maíz, ubicado en la esquina junto a la trampilla amarilla A.';
+        } else if (type === 'sign') {
+          swatch = '#0369a1';
+          title = 'Letrero Taxonómico — MAÍZ';
+          sub = 'Identificación en Entrada';
+          rows = [
+            ['Reino', 'Plantae'],
+            ['Clase', 'Liliopsida'],
+            ['Orden', 'Poales'],
+            ['Familia', 'Poacea (Poaceae)'],
+            ['Género', 'Zea'],
+            ['Especie', 'Zea mays']
+          ];
+          desc = 'Letrero informativo colocado en la entrada de la parcela con la clasificación taxonómica completa del cultivo de maíz.';
+        } else if (type === 'innovadora') {
+          swatch = '#ef4444';
+          title = 'Trampa Innovadora';
+          sub = 'Botella transparente + paneles amarillos';
+          rows = [
+            ['Ubicación', root.userData.locationNote || 'Borde superior'],
+            ['Estructura', 'Botella PET 2L + techo rojo'],
+            ['Atracción', 'Paneles amarillos + vaso con cebo'],
+            ['Sujeción', 'Cordón verde en poste de madera']
+          ];
+          desc = 'Trampa artesanal modificada con botella transparente rodeada de láminas amarillas, techo plástico rojo contra lluvia y vaso interno con atrayente frutal.';
+        } else if (type === 'enterrada') {
+          swatch = '#e2e8f0';
+          title = 'Trampa Enterrada (Vaso Blanco)';
+          sub = 'Refugio terrestre con cartón corrugado';
+          rows = [
+            ['Ubicación', root.userData.locationNote || 'Suelo interior'],
+            ['Material', 'Botella blanca + cartón y madera'],
+            ['Posición', 'Al ras del suelo (horizontal)'],
+            ['Plagas objetivo', 'Babosas, tijerillas y escarabajos']
+          ];
+          desc = 'Recipiente blanco colocado horizontalmente en el suelo con abertura superior y capas de cartón corrugado para refugiar y monitorear insectos terrestres.';
+        } else if (type === 'lona') {
+          swatch = '#f1f5f9';
+          title = 'Lona Blanca + Tubos Nylons';
+          sub = 'Etapa 0 · Control físico previo al cultivo';
+          rows = [
+            ['Función', 'Control físico de malezas y plagas'],
+            ['Estructura', 'Tubos blancos (nylons) debajo'],
+            ['Cobertura', 'Lona plástica blanca translúcida'],
+            ['Sujeción', 'Terrones de tierra en los bordes']
+          ];
+          desc = 'Una sola lona plástica blanca sostenida por arcos de tubos blancos (nylons) por debajo para realizar control físico antes de trazar los surcos y colocar las trampas.';
+        } else if (type === 'corn') {
+          swatch = '#4ca63c';
+          const pct = Math.round(state.growth * 100);
+          const heightCm = Math.round(15 + state.growth * 195);
+          let stage = 'Germinación (brote)';
+          if (state.growth >= 0.78) stage = 'Cosecha (mazorca madura)';
+          else if (state.growth >= 0.60) stage = 'Floración (espiga activa)';
+          else if (state.growth >= 0.28) stage = 'Crecimiento vegetativo';
+          const tempTxt = state.temp === 'frio' ? '8 °C (Frío)' : state.temp === 'templado' ? '21 °C (Templado)' : '33 °C (Cálido)';
+
+          title = 'Cultivo de Maíz (Zea mays)';
+          sub = 'Planta en surco elevado';
+          rows = [
+            ['Etapa actual', stage + ' · ' + pct + '%'],
+            ['Altura aprox.', heightCm + ' cm'],
+            ['Distancia', '50–80 cm surco · 30 cm planta'],
+            ['Temperatura', tempTxt],
+            ['Riego', state.riego ? 'Surcos con agua activos' : 'Suelo seco']
+          ];
+          desc = 'Sembrado sobre camellones de tierra franca con grava fina, siguiendo el trazado vertical del croquis hasta el borde diagonal.';
+        }
+
+        inspSwatch.style.background = swatch;
+        inspTitle.textContent = title;
+        inspSub.textContent = sub;
+        inspList.innerHTML = rows.map((r) => '<li><strong>' + r[0] + ':</strong><span>' + r[1] + '</span></li>').join('');
+        inspDesc.textContent = desc;
+        inspectorCard.classList.add('visible');
+
+        const worldPos = new THREE.Vector3();
+        root.getWorldPosition(worldPos);
+        selectionRing.position.set(worldPos.x, 0.08, worldPos.z);
+        selectionRing.visible = true;
+      }
+
+      let downX = 0;
+      let downY = 0;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        downX = e.clientX;
+        downY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (isDragging) {
+          const dx = e.clientX - prevX;
+          const dy = e.clientY - prevY;
+          prevX = e.clientX;
+          prevY = e.clientY;
+          targetTheta -= dx * 0.008;
+          targetPhi = Math.max(0.08, Math.min(1.42, targetPhi - dy * 0.007));
+          return;
+        }
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(parcelGroup.children, true);
+        const hitRoot = hits.length ? findInteractiveRoot(hits[0].object) : null;
+        canvas.style.cursor = hitRoot ? 'pointer' : 'grab';
+      });
+
+      canvas.addEventListener('pointerup', (e) => {
+        const moveDist = Math.hypot(e.clientX - downX, e.clientY - downY);
+        isDragging = false;
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+
+        if (moveDist < 6) {
+          const rect = canvas.getBoundingClientRect();
+          pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          const hits = raycaster.intersectObjects(parcelGroup.children, true);
+          for (let i = 0; i < hits.length; i++) {
+            const root = findInteractiveRoot(hits[i].object);
+            if (root) {
+              showInspectorFor(root);
+              break;
+            }
+          }
+        }
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        targetRadius = Math.max(5.0, Math.min(26, targetRadius + e.deltaY * 0.009));
+        updateZoomBadge();
+      }, { passive: false });
+
+      function updateZoomBadge() {
+        const pct = Math.round((14.2 / targetRadius) * 100);
+        document.getElementById('badge-zoom').textContent = 'Zoom: ' + pct + '%';
+      }
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        targetRadius = Math.max(5.0, targetRadius - 1.8);
+        updateZoomBadge();
+      });
+
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        targetRadius = Math.min(26, targetRadius + 1.8);
+        updateZoomBadge();
+      });
+
+      document.getElementById('btn-top-view').addEventListener('click', () => {
+        targetTheta = 0.0;
+        targetPhi = 0.08;
+        targetRadius = 15.0;
+        updateZoomBadge();
+      });
+
+      document.getElementById('btn-reset-cam').addEventListener('click', () => {
+        targetTheta = 0.48;
+        targetPhi = 0.84;
+        targetRadius = 14.2;
+        updateZoomBadge();
+      });
+
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      const fsLabel = document.getElementById('fs-label');
+
+      function syncFullscreenUI(active) {
+        wrapper.classList.toggle('is-fullscreen', active);
+        fsLabel.textContent = active ? 'Salir' : 'Pantalla completa';
+        setTimeout(handleResize, 60);
+      }
+
+      btnFullscreen.addEventListener('click', () => {
+        const isNowFs = !wrapper.classList.contains('is-fullscreen');
+        if (isNowFs && wrapper.requestFullscreen) {
+          wrapper.requestFullscreen().then(() => syncFullscreenUI(true)).catch(() => syncFullscreenUI(true));
+        } else if (!isNowFs && document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().then(() => syncFullscreenUI(false)).catch(() => syncFullscreenUI(false));
+        } else {
+          syncFullscreenUI(isNowFs);
+        }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && wrapper.classList.contains('is-fullscreen')) {
+          syncFullscreenUI(false);
+        }
+      });
+
+      // =========================================================
+      // UI BINDINGS
+      // =========================================================
+      function bindGroup(selector, attr, callback) {
+        const btns = document.querySelectorAll(selector + ' .aero-btn');
+        btns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            btns.forEach((b) => b.classList.remove('active', 'active-cold', 'active-temp', 'active-hot'));
+            callback(btn.getAttribute(attr), btn);
+          });
+        });
+      }
+
+      bindGroup('#size-group', 'data-size', (val, btn) => {
+        btn.classList.add('active');
+        state.size = val;
+        const labels = { sm: 'Compacto (7 surcos)', md: 'Croquis (11 surcos)', lg: 'Extendido (14 surcos)' };
+        document.getElementById('badge-size').textContent = labels[val];
+        rebuildParcel();
+      });
+
+      bindGroup('#loc-group', 'data-loc', (val, btn) => {
+        btn.classList.add('active');
+        state.loc = val;
+        const labels = { campo: 'Campo Abierto', invernadero: 'Invernadero', montana: 'Montaña', arido: 'Oasis Árido' };
+        document.getElementById('badge-loc').textContent = labels[val];
+        updateEnvironment();
+        rebuildParcel();
+      });
+
+      bindGroup('#temp-group', 'data-temp', (val, btn) => {
+        const cls = val === 'frio' ? 'active-cold' : val === 'templado' ? 'active-temp' : 'active-hot';
+        btn.classList.add(cls);
+        state.temp = val;
+        const map = { frio: '8 °C · Frío', templado: '21 °C · Templado', calido: '33 °C · Cálido' };
+        document.getElementById('temp-label').textContent = map[val].split(' · ')[0];
+        document.getElementById('badge-temp').textContent = map[val];
+        updateEnvironment();
+      });
+
+      const growthSlider = document.getElementById('growth-slider');
+      const btnPlayGrowth = document.getElementById('btn-play-growth');
+
+      function updateGrowthLabels(val) {
+        const pct = Math.round(val * 100);
+        let stageName = 'Germinación';
+        if (val >= 0.78) stageName = 'Cosecha';
+        else if (val >= 0.60) stageName = 'Floración';
+        else if (val >= 0.28) stageName = 'Crecimiento';
+        document.getElementById('growth-pct-label').textContent = pct + '% · ' + stageName;
+        document.getElementById('badge-stage').textContent = stageName + ' (' + pct + '%)';
+      }
+
+      bindGroup('#stage-group', 'data-growth', (val, btn) => {
+        btn.classList.add('active');
+        state.isPlaying = false;
+        btnPlayGrowth.textContent = '▶ Animar';
+        if (btn.getAttribute('data-prep') === 'true') {
+          state.prepMode = true;
+          if (state.weed < 0.75) {
+            state.weed = 0.9;
+            state.targetWeed = 0.9;
+            weedSlider.value = 0.9;
+            updateWeedLabel(0.9);
+          }
+          document.getElementById('growth-pct-label').textContent = '0% · Lonas y maleza';
+          document.getElementById('badge-stage').textContent = 'Preparación (Sin surcos)';
+          rebuildParcel();
+          return;
+        }
+        const wasPrep = state.prepMode;
+        state.prepMode = false;
+        state.targetGrowth = parseFloat(val);
+        growthSlider.value = state.targetGrowth;
+        updateGrowthLabels(state.targetGrowth);
+        if (wasPrep) rebuildParcel();
+      });
+
+      growthSlider.addEventListener('input', (e) => {
+        state.isPlaying = false;
+        btnPlayGrowth.textContent = '▶ Animar';
+        const wasPrep = state.prepMode;
+        state.prepMode = false;
+        state.targetGrowth = parseFloat(e.target.value);
+        state.growth = state.targetGrowth;
+        updateGrowthLabels(state.growth);
+        if (wasPrep) rebuildParcel();
+      });
+
+      btnPlayGrowth.addEventListener('click', () => {
+        const wasPrep = state.prepMode;
+        if (wasPrep) {
+          state.prepMode = false;
+          state.growth = 0.05;
+          state.targetGrowth = 0.05;
+          rebuildParcel();
+        }
+        state.isPlaying = !state.isPlaying;
+        if (state.isPlaying && state.growth >= 0.99) {
+          state.growth = 0.05;
+          state.targetGrowth = 0.05;
+        }
+        btnPlayGrowth.textContent = state.isPlaying ? '❚❚ Pausar' : '▶ Animar';
+      });
+
+      const weedSlider = document.getElementById('weed-slider');
+      const btnPlayWeed = document.getElementById('btn-play-weed');
+      const weedPctLabel = document.getElementById('weed-pct-label');
+
+      function updateWeedLabel(val) {
+        const pct = Math.round(val * 100);
+        weedPctLabel.textContent = pct === 0 ? 'Sin maleza' : 'Maleza ' + pct + '%';
+      }
+
+      weedSlider.addEventListener('input', (e) => {
+        state.isPlayingWeed = false;
+        btnPlayWeed.textContent = '▶ Deshierbe';
+        state.targetWeed = parseFloat(e.target.value);
+        state.weed = state.targetWeed;
+        updateWeedLabel(state.weed);
+      });
+
+      btnPlayWeed.addEventListener('click', () => {
+        state.isPlayingWeed = !state.isPlayingWeed;
+        if (state.isPlayingWeed && state.weed <= 0.02) {
+          state.weed = 1.0;
+          state.targetWeed = 1.0;
+        }
+        btnPlayWeed.textContent = state.isPlayingWeed ? '❚❚ Pausar' : '▶ Deshierbe';
+      });
+
+      document.getElementById('btn-riego').addEventListener('click', (e) => {
+        state.riego = !state.riego;
+        e.currentTarget.classList.toggle('active', state.riego);
+        waterMeshes.forEach((w) => { w.visible = state.riego; });
+        updateEnvironment();
+      });
+
+      document.getElementById('btn-trampas').addEventListener('click', (e) => {
+        state.trampas = !state.trampas;
+        e.currentTarget.classList.toggle('active', state.trampas);
+        rebuildParcel();
+      });
+
+      document.getElementById('btn-insectos').addEventListener('click', (e) => {
+        state.insectos = !state.insectos;
+        e.currentTarget.classList.toggle('active', state.insectos);
+        flyingInsects.forEach((ins) => { ins.visible = state.insectos; });
+        groundInsects.forEach((bug) => { bug.visible = state.insectos; });
+      });
+
+      function handleResize() {
+        const w = wrapper.clientWidth;
+        const h = wrapper.clientHeight;
+        if (w <= 0 || h <= 0) return;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+      window.addEventListener('resize', handleResize);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(handleResize).observe(wrapper);
+      }
+      setTimeout(handleResize, 120);
+
+      updateEnvironment();
+      rebuildParcel();
+      updateZoomBadge();
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        theta += (targetTheta - theta) * 0.12;
+        phi += (targetPhi - phi) * 0.12;
+        radius += (targetRadius - radius) * 0.12;
+
+        camera.position.x = radius * Math.sin(phi) * Math.sin(theta);
+        camera.position.y = radius * Math.cos(phi) + 0.5;
+        camera.position.z = radius * Math.sin(phi) * Math.cos(theta);
+        camera.lookAt(0.2, 0.35, -0.3);
+
+        if (state.isPlaying) {
+          state.targetGrowth += dt * 0.11;
+          if (state.targetGrowth >= 1.0) {
+            state.targetGrowth = 1.0;
+            state.isPlaying = false;
+            btnPlayGrowth.textContent = '▶ Animar';
+          }
+          growthSlider.value = state.targetGrowth;
+          updateGrowthLabels(state.targetGrowth);
+        }
+
+        state.growth += (state.targetGrowth - state.growth) * 0.08;
+
+        for (let i = 0; i < cornPlants.length; i++) {
+          updateCornPlantGrowth(cornPlants[i], state.growth, elapsed);
+        }
+
+        // Smooth Weed Removal (Deshierbe) Animation
+        if (state.isPlayingWeed) {
+          state.targetWeed -= dt * 0.18;
+          if (state.targetWeed <= 0) {
+            state.targetWeed = 0;
+            state.isPlayingWeed = false;
+            btnPlayWeed.textContent = '▶ Deshierbe';
+          }
+          weedSlider.value = state.targetWeed;
+          updateWeedLabel(state.targetWeed);
+        }
+        state.weed += (state.targetWeed - state.weed) * 0.1;
+        for (let w = 0; w < weedTufts.length; w++) {
+          const wt = weedTufts[w];
+          const sc = Math.max(0.001, state.weed);
+          wt.visible = state.weed > 0.02;
+          wt.scale.set(sc, sc, sc);
+        }
+
+        // Animate Flying Insects (free flight + entering bidones/sticky traps)
+        for (let f = 0; f < flyingInsects.length; f++) {
+          const ins = flyingInsects[f];
+          const ud = ins.userData;
+          const flap = Math.sin(elapsed * 28 + ud.phase) * 0.65;
+          ud.wingL.rotation.z = flap;
+          ud.wingR.rotation.z = -flap;
+
+          if (ud.targetInfo) {
+            if (ud.stuck) {
+              ud.stuckTimer += dt;
+              ud.wingL.rotation.z = flap * 0.2;
+              ud.wingR.rotation.z = -flap * 0.2;
+              if (ud.stuckTimer > 2.8) {
+                ud.stuck = false;
+                ud.stuckTimer = 0;
+                ins.position.copy(ud.basePos);
+              }
+            } else {
+              const target = ud.targetInfo.pos;
+              const dir = new THREE.Vector3().subVectors(target, ins.position);
+              const dist = dir.length();
+              if (dist < 0.09) {
+                ud.stuck = true;
+                ud.stuckTimer = 0;
+              } else {
+                dir.normalize();
+                ins.position.addScaledVector(dir, dt * ud.speed * 1.35);
+                ins.position.y += Math.sin(elapsed * 5 + ud.phase) * 0.004;
+                ins.lookAt(target);
+              }
+            }
+          } else {
+            const t = elapsed * ud.speed + ud.phase;
+            ins.position.x = ud.basePos.x + Math.sin(t) * 0.85;
+            ins.position.y = ud.basePos.y + Math.sin(t * 2.1) * 0.22;
+            ins.position.z = ud.basePos.z + Math.cos(t * 0.9) * 0.85;
+            ins.rotation.y = Math.atan2(Math.cos(t), -Math.sin(t * 0.9));
+          }
+        }
+
+        // Animate Terrestrial Insects crawling on soil ridges
+        for (let g = 0; g < groundInsects.length; g++) {
+          const bug = groundInsects[g];
+          const ud = bug.userData;
+          const t = elapsed * ud.speed + ud.seed * 10;
+          const dx = Math.sin(t) * 0.35;
+          const dz = Math.cos(t * 0.8) * 0.45;
+          bug.position.x = ud.originX + dx;
+          bug.position.z = ud.originZ + dz;
+          bug.rotation.y = Math.atan2(Math.cos(t) * 0.35, -Math.sin(t * 0.8) * 0.45);
+        }
+
+        if (state.riego) {
+          waterMat.opacity = 0.76 + Math.sin(elapsed * 2.5) * 0.06;
+        }
+
+        renderer.render(scene, camera);
+      }
+      animate();
+    })();
+  </script>
+</body>
+</html>
